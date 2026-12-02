@@ -1,5 +1,8 @@
 config:
   log.level: info
+  # How often the registry is asked for a new build (the default is 2m): appraisal-dev
+  # waits at most this long after an image is tagged.
+  interval: 30s
   # GHCR's private packages, read with the pull token (externalsecret.yaml). The
   # updater reads secrets only in its own namespace.
   registries:
