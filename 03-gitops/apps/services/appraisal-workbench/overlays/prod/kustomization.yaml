@@ -6,9 +6,9 @@ kind: Kustomization
 namespace: appraisal
 images:
   - name: ghcr.io/serhii-myronets/appraisal-api
-    digest: sha256:78453668f602f1d01ad297c607220b8e4128cd1b831a8dd6557f70ae0da61df0
+    digest: sha256:5dd1c30d755a37f3934d6559c0c9c52469c6d0599d6cc05a75001786c2de68c9
   - name: ghcr.io/serhii-myronets/appraisal-worker
-    digest: sha256:56da185b9fe0eb0448d9de8002f94f13e7b734d2d1101a4df3139be876f6513d
+    digest: sha256:f885a79d9bcaf08ccac40a510ee564663e0a117c95ea6466563432a76c552e10
 resources:
   - ../../base
   - externalsecret.yaml
