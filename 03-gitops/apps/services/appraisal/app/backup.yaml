@@ -1,8 +1,10 @@
 # appraisal-db's base backups and its WAL archive, in R2 beside core's backups:
 # bucket homelab-backups, prefix lab/cnpg (the cluster's name is added below it).
-# The key pair is r2-credentials (externalsecret.yaml). A daily base
-# backup at 04:30; the WAL archive covers every change in between, so a restore can
-# go to any moment of the last 30 days (decisions/0014).
+# The key pair is r2-credentials (externalsecret.yaml). A weekly base
+# backup, Sundays at 04:30; the WAL archive covers every change in between, so a
+# restore can go to any moment of the last 30 days (decisions/0014). Each base
+# backup is a full copy, so daily ones kept 31 copies of a database that barely
+# changes - 6 GiB of R2 for some 45 MiB of WAL a month.
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
 metadata:
@@ -24,9 +26,11 @@ spec:
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
+  # Named when it ran daily; a new name would leave the old one running, as
+  # Argo CD does not prune here.
   name: appraisal-db-daily
 spec:
-  schedule: "0 30 4 * * *"
+  schedule: "0 30 4 * * 0"
   backupOwnerReference: self
   immediate: true
   cluster:
