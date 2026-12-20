@@ -1,10 +1,12 @@
 # The lab's half of the house's one observability stack (docs/decisions/0008).
 # The stores, Grafana and the alerts run on core; here run only what collects:
-# the operator, vmagent for metrics, vlagent for logs, kube-state-metrics and
-# node-exporter. Both agents write to core through https://ingest.home, where
-# core's vmauth lets in writes only, with the lab's token. Every series and
-# every log line carries cluster=lab, which core's dashboards and rules group
-# by.
+# the operator, vmagent for metrics, kube-state-metrics and node-exporter.
+# vmagent writes to core through https://ingest.home, where core's vmauth lets
+# in writes only, with the lab's token. Every series carries cluster=lab, which
+# core's dashboards and rules group by.
+#
+# vlagent is off: core replaced VictoriaLogs with Loki (homelab's
+# decisions/0047), so /insert/native has no route on ingest.home.
 #
 # Same chart and version as core's (core/03-gitops/apps/system/observability
 # in the homelab repository); the comments there explain the settings marked
@@ -31,9 +33,9 @@ victoria-metrics-operator:
     requests: {cpu: 25m, memory: 96Mi}
     limits: {memory: 256Mi}
 
-# Where the agents write: core. The token and home-ca's root certificate come
-# from the Secret ingest (externalsecret.yaml); the chart copies each block
-# into its agent's remoteWrite as it is.
+# Where vmagent writes: core. The token and home-ca's root certificate come
+# from the Secret ingest (externalsecret.yaml); the chart copies this block
+# into vmagent's remoteWrite as it is.
 external:
   vm:
     write:
@@ -41,13 +43,6 @@ external:
       bearerTokenSecret: {name: ingest, key: token}
       tlsConfig:
         ca: {secret: {name: ingest, key: ca.crt}}
-  vl:
-    write:
-      url: https://ingest.home/insert/native
-      bearerTokenSecret: {name: ingest, key: token}
-      # VLAgent's newer schema names the same thing differently.
-      tlsConfig:
-        caSecretKeyRef: {name: ingest, key: ca.crt}
 
 vmagent:
   spec:
@@ -55,6 +50,11 @@ vmagent:
     scrapeInterval: 30s
     externalLabels:
       cluster: lab
+    extraArgs:
+      # Cap the persistent queue well below the 5Gi volume: left uncapped (0),
+      # a long outage fills the volume to 100% and vmagent panics with ENOSPC
+      # writing metainfo.json.tmp, unable to start even once core returns.
+      remoteWrite.maxDiskUsagePerURL: 3GiB
     # While core is unreachable vmagent queues on this disk and sends the
     # backlog when it is back; without a volume the queue lives in the pod
     # and dies with it. Stateful mode makes it a StatefulSet, the volume a
@@ -71,20 +71,8 @@ vmagent:
       limits: {memory: 384Mi}
 
 vlagent:
-  enabled: true
-  spec:
-    # Every pod's log, from every node: a DaemonSet, tolerating the control
-    # planes' taint too - Cilium, the CSI controller and Argo CD's own
-    # components log there.
-    tolerations:
-      - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
-    k8sCollector:
-      enabled: true
-      # Logs have no external labels; this field is their cluster label.
-      extraFields: '{"cluster":"lab"}'
-    resources:
-      requests: {cpu: 25m, memory: 64Mi}
-      limits: {memory: 256Mi}
+  # Core replaced VictoriaLogs with Loki (homelab's decisions/0047).
+  enabled: false
 
 # On core, not here.
 vmsingle:

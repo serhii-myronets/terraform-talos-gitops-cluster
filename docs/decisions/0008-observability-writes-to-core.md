@@ -3,6 +3,7 @@ id: "0008"
 title: The lab collects its metrics and logs, and core stores them
 date: 2026-10-04
 status: accepted
+updated: 2026-12-19
 tags: [observability, victoriametrics, victorialogs, core]
 amends: ["0004"]
 ---
@@ -33,3 +34,15 @@ Rejected: the nine separate applications the lab had - Grafana, Loki,
 Tempo, Fluent Bit, the VictoriaMetrics operator and server,
 kube-state-metrics, node-exporter, the OpenTelemetry operator - which made a
 second stack, in pieces.
+
+## 2026-12-19: vlagent off, vmagent queue capped
+
+Core replaced VictoriaLogs with Loki on 2026-10-06 (homelab's
+`decisions/0047`), removing `/insert/native` from `ingest.home`. `vlagent`
+is off so it stops hitting that missing route; logs from the lab wait until
+an OpenTelemetry Collector ships them to Loki.
+
+`vmagent` also sets `-remoteWrite.maxDiskUsagePerURL=3GiB` on its 5 Gi
+volume: left uncapped, an outage filled the volume to 100% and left
+`vmagent` panicking with `ENOSPC` on `metainfo.json.tmp`, unable to start
+even once `ingest.home` was back.
