@@ -8,7 +8,7 @@ images:
   - name: ghcr.io/serhii-myronets/appraisal-api
     digest: sha256:12bfcd39eab3becc8feef5390997eed1ca9f163fa3826659c2851ecbd68f511d
   - name: ghcr.io/serhii-myronets/appraisal-worker
-    digest: sha256:4bbdfc22fe7299fc0a8d36add6359c8710ac9f855ebe3f24e32ca4c62d03204c
+    digest: sha256:df1f9017ec0539d7e9e822ef5e5ce20b57a82789c9d8237b42f6ec8133989d7f
 resources:
   - ../../base
   - externalsecret.yaml
